@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -352,7 +351,7 @@ body.admin-mode .admin-only {
     display: inline-block !important;
 }
 
-/* PSD FILE CONTROLS */
+/* PSD FILE BUTTONS - ADDITION ONLY */
 .psd-actions {
     display: flex;
     justify-content: center;
@@ -480,6 +479,7 @@ footer {
     }
 }
 </style>
+</head></style>
 </head>
 
 <body>
@@ -783,7 +783,7 @@ function publicImageURL(path) {
 }
 
 /* ==================================
-   IMAGE LOADING
+   IMAGE LOADING - CACHE FIX
 ================================== */
 
 function loadPortfolioImage(path,image,placeholder) {
@@ -793,10 +793,9 @@ function loadPortfolioImage(path,image,placeholder) {
         image.src = placeholder;
     };
 
+    /* Cache busting */
     image.src = publicImageURL(path) + "?v=" + Date.now();
-}
-
-/* ==================================
+}/* ==================================
    IMAGE UPLOAD
 ================================== */
 
@@ -841,6 +840,7 @@ async function uploadImage(path,file,image) {
 
         if (error) throw error;
 
+        /* Latest image force reload */
         image.onerror = null;
         image.src = publicImageURL(path) + "?v=" + Date.now();
 
@@ -933,6 +933,8 @@ bannerInput.addEventListener("change",async function() {
 
 /* ==================================
    PSD FILE UPLOAD AND DOWNLOAD
+   Separate folder: psd/
+   Existing portfolio images are NOT changed.
 ================================== */
 
 async function uploadPSD(path, file, downloadLink) {
@@ -956,14 +958,11 @@ async function uploadPSD(path, file, downloadLink) {
     }
 
     try {
-
         showStatus("PSD file upload ho rahi hai...");
-
-        const psdPath = path + ".psd";
 
         const {error} = await client.storage
             .from(BUCKET)
-            .upload(psdPath, file, {
+            .upload("psd/" + path + ".psd", file, {
                 upsert: true,
                 contentType: "application/octet-stream",
                 cacheControl: "0"
@@ -971,68 +970,42 @@ async function uploadPSD(path, file, downloadLink) {
 
         if (error) throw error;
 
-        setPSDDownloadLink(psdPath, downloadLink);
-
+        setPSDDownloadLink(path, downloadLink);
         showStatus("PSD successfully upload ho gayi!");
 
-    } catch (error) {
-
+    } catch(error) {
         console.error(error);
-
         showStatus("PSD upload error: " + error.message);
-
         alert("PSD upload failed: " + error.message);
     }
 }
 
-/* ==================================
-   PSD DOWNLOAD LINK
-================================== */
-
-function setPSDDownloadLink(psdPath, link) {
-
+function setPSDDownloadLink(path, link) {
     const {data} = client.storage
         .from(BUCKET)
-        .getPublicUrl(psdPath);
+        .getPublicUrl("psd/" + path + ".psd");
 
-    link.href = data.publicUrl +
-        "?download=" +
-        encodeURIComponent(psdPath.split("/").pop());
-
+    link.href = data.publicUrl + "?download=" + encodeURIComponent(path + ".psd");
     link.style.display = "inline-block";
 }
 
-/* ==================================
-   CHECK EXISTING PSD FILE
-================================== */
-
 async function checkPSDFile(path, link) {
-
     try {
-
         const {data, error} = await client.storage
             .from(BUCKET)
-            .list("", {
-                search: path + ".psd",
-                limit: 100
-            });
+            .list("psd", { search: path + ".psd", limit: 100 });
 
         if (error) throw error;
 
-        const exists = (data || []).some(
-            item => item.name === path + ".psd"
-        );
+        const exists = (data || []).some(item => item.name === path + ".psd");
 
         if (exists) {
-            setPSDDownloadLink(path + ".psd", link);
+            setPSDDownloadLink(path, link);
         } else {
             link.style.display = "none";
         }
-
-    } catch (error) {
-
+    } catch(error) {
         console.warn("PSD file check:", error.message);
-
         link.style.display = "none";
     }
 }
@@ -1057,8 +1030,8 @@ function makeSlots(containerId,type,count) {
         image.alt = title;
 
         const placeholder =
-            "https://placehold.co/600x350/17243b/38bdf8?text=" +
-            encodeURIComponent(title);
+        "https://placehold.co/600x350/17243b/38bdf8?text=" +
+        encodeURIComponent(title);
 
         image.src = placeholder;
 
@@ -1067,60 +1040,43 @@ function makeSlots(containerId,type,count) {
 
         const path = type.toLowerCase() + "-" + i;
 
-        /* PREVIEW IMAGE UPLOAD */
-
         const label = document.createElement("label");
         label.className = "project-upload admin-only";
-        label.textContent = "Upload Preview";
+        label.textContent = "Upload Picture";
 
         const input = document.createElement("input");
         input.type = "file";
         input.accept = "image/jpeg,image/png,image/webp";
         input.hidden = true;
-        input.id = "upload-" + path;
 
-        label.htmlFor = input.id;
+        label.htmlFor = "upload-" + path;
+        input.id = "upload-" + path;
 
         const change = document.createElement("button");
         change.type = "button";
         change.className = "change-btn admin-only";
-        change.textContent = "Change Preview";
+        change.textContent = "Change Picture";
 
-        change.addEventListener("click", function() {
+        change.addEventListener("click",function() {
             input.click();
         });
 
-        input.addEventListener("change", async function() {
-
-            const file = this.files[0];
-
-            if (!file) return;
-
-            await uploadImage(path, file, image);
-
-            this.value = "";
-
-        });
-
-        /* ORIGINAL PHOTOSHOP PSD UPLOAD */
-
+        /* PSD UPLOAD - SEPARATE FROM THE EXISTING PREVIEW IMAGE */
         const psdLabel = document.createElement("label");
         psdLabel.className = "project-upload admin-only";
         psdLabel.textContent = "Upload PSD";
 
         const psdInput = document.createElement("input");
         psdInput.type = "file";
-        psdInput.accept = ".psd";
+        psdInput.accept = ".psd,application/photoshop,image/vnd.adobe.photoshop";
         psdInput.hidden = true;
         psdInput.id = "psd-upload-" + path;
-
         psdLabel.htmlFor = psdInput.id;
 
         const psdChange = document.createElement("button");
         psdChange.type = "button";
         psdChange.className = "change-btn admin-only";
         psdChange.textContent = "Change PSD";
-
         psdChange.addEventListener("click", function() {
             psdInput.click();
         });
@@ -1133,50 +1089,37 @@ function makeSlots(containerId,type,count) {
         psdLink.style.display = "none";
 
         psdInput.addEventListener("change", async function() {
+            const file = this.files[0];
+            if (!file) return;
+            await uploadPSD(path, file, psdLink);
+            this.value = "";
+        });
+
+        const psdActions = document.createElement("div");
+        psdActions.className = "psd-actions";
+        psdActions.append(psdLabel, psdInput, psdChange, psdLink);
+        checkPSDFile(path, psdLink);
+
+        input.addEventListener("change",async function() {
 
             const file = this.files[0];
 
             if (!file) return;
 
-            await uploadPSD(path, file, psdLink);
+            await uploadImage(path,file,image);
 
             this.value = "";
 
         });
 
-        /* LOAD SAVED FILES */
-
-        loadPortfolioImage(path, image, placeholder);
-
-        checkPSDFile(path, psdLink);
-
-        /* PREVIEW BUTTONS */
-
-        const previewActions = document.createElement("div");
-        previewActions.className = "upload-actions";
-
-        previewActions.append(
-            label,
-            input,
-            change
-        );
-
-        /* PSD BUTTONS */
-
-        const psdActions = document.createElement("div");
-        psdActions.className = "psd-actions";
-
-        psdActions.append(
-            psdLabel,
-            psdInput,
-            psdChange,
-            psdLink
-        );
+        loadPortfolioImage(path,image,placeholder);
 
         card.append(
             image,
             heading,
-            previewActions,
+            label,
+            input,
+            change,
             psdActions
         );
 
@@ -1186,24 +1129,21 @@ function makeSlots(containerId,type,count) {
 }
 
 /* ==================================
-   CREATE 30 PORTFOLIO SLOTS
+   CREATE 30 GALLERY SLOTS
 ================================== */
 
-makeSlots("thumbnailGallery", "Thumbnail", 10);
-
-makeSlots("posterGallery", "Poster", 10);
-
-makeSlots("logoGallery", "Logo", 10);
+makeSlots("thumbnailGallery","Thumbnail",10);
+makeSlots("posterGallery","Poster",10);
+makeSlots("logoGallery","Logo",10);
 
 /* ==================================
    FULL SCREEN IMAGE VIEWER
 ================================== */
 
 const imageViewer = document.getElementById("imageViewer");
-
 const viewerImage = document.getElementById("viewerImage");
 
-document.addEventListener("click", function(event) {
+document.addEventListener("click",function(event) {
 
     const img = event.target.closest("img");
 
@@ -1220,15 +1160,14 @@ document.addEventListener("click", function(event) {
 function closeViewer() {
 
     imageViewer.classList.remove("open");
-
     viewerImage.src = "";
 
 }
 
 document.getElementById("viewerClose")
-.addEventListener("click", closeViewer);
+.addEventListener("click",closeViewer);
 
-imageViewer.addEventListener("click", function(event) {
+imageViewer.addEventListener("click",function(event) {
 
     if (event.target === imageViewer) {
         closeViewer();
@@ -1236,7 +1175,7 @@ imageViewer.addEventListener("click", function(event) {
 
 });
 
-document.addEventListener("keydown", function(event) {
+document.addEventListener("keydown",function(event) {
 
     if (event.key === "Escape") {
         closeViewer();
