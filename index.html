@@ -894,6 +894,10 @@ async function uploadSourceFile(basePath, file, downloadButton) {
             return;
         }
 
+        if (file.size > 50 * 1024 * 1024) {
+            throw new Error("File 50 MB se bari hai. Supabase bucket ki file size limit/plan check karein.");
+        }
+
         showStatus("Editable PSD / AI file upload ho rahi hai...");
         const storagePath = basePath + "." + extension;
 
@@ -922,7 +926,7 @@ async function uploadSourceFile(basePath, file, downloadButton) {
     } catch (error) {
         console.error(error);
         showStatus("Editable file upload error: " + error.message);
-        alert("PSD / AI upload failed: " + error.message);
+        alert("PSD / AI upload failed: " + (error.message || error.error_description || String(error)) + "\n\nSupabase mein portfolio-psd-private bucket aur Storage policies ka SQL run hona zaroori hai.");
     }
 }
 
@@ -1125,6 +1129,37 @@ function makeSlots(containerId,type,count) {
         loadPortfolioImage(path, image, placeholder);
 
         /* PSD / AI upload controls */
+        /* PSD preview image: public image so clients can see it without downloading the PSD. */
+        const previewPath = "psd-preview-" + path;
+        const previewImage = document.createElement("img");
+        previewImage.className = "psd-preview-image";
+        previewImage.alt = title + " PSD Preview";
+        previewImage.onerror = function() { previewImage.style.display = "none"; };
+        previewImage.onload = function() { previewImage.style.display = "block"; };
+        previewImage.src = publicImageURL(previewPath) + "?v=" + Date.now();
+
+        const previewLabel = document.createElement("label");
+        previewLabel.className = "preview-upload admin-only";
+        previewLabel.textContent = "Upload PSD Preview (JPG / PNG)";
+
+        const previewInput = document.createElement("input");
+        previewInput.type = "file";
+        previewInput.accept = "image/jpeg,image/png,image/webp";
+        previewInput.hidden = true;
+        previewInput.id = "upload-preview-" + path;
+        previewLabel.htmlFor = previewInput.id;
+        previewInput.addEventListener("change", async function() {
+            const file = this.files[0];
+            if (!file) return;
+            if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+                alert("Preview ke liye JPG, PNG ya WEBP image select karein.");
+                this.value = "";
+                return;
+            }
+            await uploadImage(previewPath, file, previewImage);
+            this.value = "";
+        });
+
         const sourceLabel = document.createElement("label");
         sourceLabel.className = "source-upload admin-only";
         sourceLabel.textContent = "Upload PSD / AI File";
@@ -1156,6 +1191,7 @@ function makeSlots(containerId,type,count) {
         /* Existing uploaded source file is detected after Admin Login. */
         card.append(
             image, heading, imageLabel, imageInput, changeImage,
+            previewImage, previewLabel, previewInput,
             sourceLabel, sourceInput, sourceLink
         );
         container.appendChild(card);
