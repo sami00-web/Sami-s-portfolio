@@ -351,37 +351,6 @@ body.admin-mode .admin-only {
     display: inline-block !important;
 }
 
-
-
-/* PSD / AI SOURCE FILE CONTROLS - added without changing existing layout */
-.source-upload {
-    display: none;
-    margin: 8px auto;
-    color: #38bdf8;
-    cursor: pointer;
-    text-align: center;
-}
-
-body.admin-mode .source-upload {
-    display: inline-block;
-}
-
-.source-download {
-    display: inline-block;
-    margin: 8px auto 0;
-    color: white;
-    background: #243653;
-    border: 1px solid #38bdf8;
-    padding: 9px 14px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: 13px;
-}
-
-.source-download:hover {
-    background: #0ea5e9;
-}
-
 /* CONTACT */
 .contact {
     text-align: center;
@@ -863,100 +832,6 @@ async function uploadImage(path,file,image) {
     }
 }
 
-
-
-/* ==================================
-   PRIVATE PSD / AI SOURCE FILES
-   Existing image uploads and image paths remain unchanged.
-================================== */
-
-const SOURCE_BUCKET = "portfolio-psd-private";
-const DOWNLOAD_FUNCTION = "psd-download";
-const allowedSourceExtensions = ["psd", "ai"];
-
-function getFileExtension(fileName) {
-    return fileName.split(".").pop().toLowerCase();
-}
-
-async function uploadSourceFile(basePath, file) {
-    if (!document.body.classList.contains("admin-mode")) {
-        alert("Pehle Admin Login karein.");
-        return;
-    }
-
-    const extension = getFileExtension(file.name);
-    if (!allowedSourceExtensions.includes(extension)) {
-        alert("Sirf PSD ya AI editable file upload karein.");
-        return;
-    }
-
-    const {data:sessionData} = await client.auth.getSession();
-    if (!sessionData.session) {
-        alert("Admin session expire ho gaya. Dobara login karein.");
-        updateAdminMode(null);
-        return;
-    }
-
-    try {
-        showStatus("Private editable file upload ho rahi hai...");
-
-        const storagePath = basePath + "." + extension;
-
-        /* Upload first. Only after success remove the other extension, if present. */
-        const {error:uploadError} = await client.storage
-            .from(SOURCE_BUCKET)
-            .upload(storagePath,file,{
-                upsert:true,
-                contentType:file.type || "application/octet-stream",
-                cacheControl:"0"
-            });
-        if (uploadError) throw uploadError;
-
-        const otherExtension = extension === "psd" ? "ai" : "psd";
-        const {error:removeError} = await client.storage
-            .from(SOURCE_BUCKET)
-            .remove([basePath + "." + otherExtension]);
-        if (removeError) console.warn("Old alternate source file could not be removed:", removeError);
-
-        showStatus("Private " + extension.toUpperCase() + " file upload ho gayi!");
-    } catch(error) {
-        console.error(error);
-        showStatus("Editable file upload error: " + error.message);
-        alert("Editable file upload failed: " + error.message);
-    }
-}
-
-async function requestProtectedDownload(basePath) {
-    const password = prompt("PSD / AI download password enter karein:");
-    if (!password) return;
-
-    try {
-        showStatus("Password verify ho raha hai...");
-        const {data,error} = await client.functions.invoke(
-            DOWNLOAD_FUNCTION,
-            {body:{password:password, slot:basePath}}
-        );
-        if (error) throw error;
-        if (!data || !data.signedUrl || !data.fileName) {
-            throw new Error(data?.error || "Download link nahi mila.");
-        }
-
-        const link = document.createElement("a");
-        link.href = data.signedUrl;
-        link.download = data.fileName;
-        link.rel = "noopener";
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        showStatus("Password sahi hai. Editable file download start ho gayi.");
-    } catch(error) {
-        console.error(error);
-        showStatus("Download failed: " + error.message);
-        alert("Password ghalat ho sakta hai ya PSD / AI file upload nahi hui. " + error.message);
-    }
-}
-
-
 function showStatus(message) {
 
     document.getElementById("statusMessage").textContent =
@@ -1095,33 +970,6 @@ function makeSlots(containerId,type,count) {
 
         });
 
-        /* PSD / AI editable source upload and password-protected download */
-        const sourceLabel = document.createElement("label");
-        sourceLabel.className = "source-upload admin-only";
-        sourceLabel.textContent = "Upload PSD / AI File";
-
-        const sourceInput = document.createElement("input");
-        sourceInput.type = "file";
-        sourceInput.accept = ".psd,.ai,application/vnd.adobe.photoshop,application/postscript";
-        sourceInput.hidden = true;
-        sourceInput.id = "upload-source-" + path;
-        sourceLabel.htmlFor = sourceInput.id;
-
-        sourceInput.addEventListener("change",async function() {
-            const file = this.files[0];
-            if (!file) return;
-            await uploadSourceFile(path,file);
-            this.value = "";
-        });
-
-        const sourceDownload = document.createElement("button");
-        sourceDownload.type = "button";
-        sourceDownload.className = "source-download";
-        sourceDownload.textContent = "PSD / AI Download (Password)";
-        sourceDownload.addEventListener("click",function() {
-            requestProtectedDownload(path);
-        });
-
         loadPortfolioImage(path,image,placeholder);
 
         card.append(
@@ -1129,10 +977,7 @@ function makeSlots(containerId,type,count) {
             heading,
             label,
             input,
-            change,
-            sourceLabel,
-            sourceInput,
-            sourceDownload
+            change
         );
 
         container.appendChild(card);
