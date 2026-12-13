@@ -10,7 +10,10 @@
 <style>
 * {
     margin: 0;
-    padding: 0;
+    color: white;
+    isolation: isolate;
+    position: relative;
+}    padding: 0;
     box-sizing: border-box;
     font-family: Arial, sans-serif;
     scroll-behavior: smooth;
@@ -18,10 +21,7 @@
 
 body {
     background: #080e1c;
-    color: white;
-    isolation: isolate;
-    position: relative;
-}
+
 
 /* ANIMATED BACKGROUND */
 body::before {
@@ -233,7 +233,8 @@ section {
 
 .about-image {
     width: 200px;
-    height: 200px;
+    height: 250px;
+    aspect-ratio: 4 / 5;
     object-fit: contain;
     border-radius: 15px;
     display: block;
