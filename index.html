@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -52,7 +51,10 @@ section{padding:75px 10%}
 .poster-grid .project-image{aspect-ratio:4/5;height:auto;object-fit:cover}
 .logo-grid .project-image{width:170px;height:170px;aspect-ratio:1;object-fit:contain;border-radius:50%;margin:0 auto 12px}
 .project-description{color:#4d6042;line-height:1.7;text-align:left;margin:8px 0;overflow-wrap:anywhere;white-space:pre-wrap}
-.project-description.clamped{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+/* Show only the first three lines until the visitor expands the description. */
+.project-description.clamped:not(.expanded){display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+/* Remove the line clamp while expanded so the full description is visible. */
+.project-description.clamped.expanded{display:block;-webkit-line-clamp:unset;-webkit-box-orient:initial;overflow:visible}
 .show-more{background:none;border:0;color:#477d27;font-weight:bold;cursor:pointer;padding:6px;align-self:flex-start}
 .description-editor{display:none;width:100%;min-height:110px;padding:10px;margin:10px 0;border:1px solid #70a936;border-radius:7px;resize:vertical;line-height:1.5}
 body.admin-mode .description-editor{display:block}
@@ -453,6 +455,7 @@ function renderOneDescription(project) {
     project.description.classList.remove("expanded");
 }
 
+/* Re-render all descriptions after they load. */
 function renderDescriptions() {
     projects.forEach(renderOneDescription);
 }
