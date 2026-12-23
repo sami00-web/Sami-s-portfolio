@@ -10,1390 +10,580 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    font-family: Arial, sans-serif;
-    scroll-behavior: smooth;
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif;scroll-behavior:smooth}
+body{background:#eee4d2;color:#203b24;isolation:isolate;position:relative}
+body::before{content:"";position:fixed;inset:-25%;z-index:-2;pointer-events:none;background:radial-gradient(ellipse at 15% 20%,rgba(255,245,229,.98),transparent 42%),radial-gradient(ellipse at 85% 75%,rgba(112,169,54,.68),transparent 42%),linear-gradient(125deg,#eee4d2,#c7d69a 48%,#70a936);background-size:180% 180%;animation:colourFlow 8s ease-in-out infinite alternate}
+@keyframes colourFlow{from{background-position:0% 15%}to{background-position:100% 85%}}
+#cursorGlow{position:fixed;width:260px;height:260px;border-radius:50%;pointer-events:none;z-index:20;transform:translate(-50%,-50%);background:radial-gradient(circle,rgba(255,145,45,.3),transparent 72%);opacity:0}
+@media(hover:hover) and (pointer:fine){body:hover #cursorGlow{opacity:1}}
+header{display:flex;justify-content:space-between;align-items:center;padding:22px 8%;background:rgba(255,245,229,.9);position:sticky;top:0;z-index:100;backdrop-filter:blur(10px)}
+.logo{font-size:25px;font-weight:bold;color:#477d27}
+nav{display:flex;align-items:center;flex-wrap:wrap;gap:15px}
+nav a{color:#203b24;text-decoration:none}
+nav a:hover{color:#477d27}
+.login-btn{background:#0ea5e9;color:#203b24;border:0;padding:10px 15px;border-radius:6px;cursor:pointer}
+.banner-area{width:100%;padding:15px 10%;text-align:center}
+.welcome-banner{display:block;width:1200px;max-width:100%;height:240px;object-fit:cover;border:2px solid #70a936;border-radius:8px;margin:auto;background:rgba(255,255,255,.55)}
+.admin-only{display:none!important}
+body.admin-mode .admin-only{display:inline-block!important}
+.banner-upload,.upload,.project-upload{margin:12px auto;color:#477d27;cursor:pointer;text-align:center}
+#statusMessage{text-align:center;color:#477d27;padding:10px;overflow-wrap:anywhere}
+.hero{min-height:75vh;display:flex;align-items:center;justify-content:space-between;padding:60px 10%;gap:40px}
+.hero-content{max-width:600px}
+.hero h1{font-size:50px;margin:15px 0}
+.hero h1 span,.hero h2,.section-title span{color:#477d27}
+.hero h2{margin-bottom:20px}
+.hero p,.about p,.card p,.contact p{color:#4d6042;line-height:1.8}
+.hero p{margin-bottom:25px}
+.btn{display:inline-block;background:#0ea5e9;color:#203b24;padding:13px 24px;border-radius:7px;text-decoration:none;border:0;cursor:pointer;margin:5px}
+.btn:hover{background:#6da832}
+.profile{text-align:center}
+.profile img{width:260px;height:260px;border-radius:50%;object-fit:contain;border:5px solid #70a936;background:rgba(255,255,255,.55)}
+section{padding:75px 10%}
+.section-title{text-align:center;font-size:35px;margin-bottom:40px}
+.about p{text-align:center;max-width:800px;margin:auto}
+.about-image{width:200px;height:200px;object-fit:contain;border-radius:15px;display:block;margin:25px auto;border:3px solid #70a936}
+.gallery{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.card{background:rgba(255,250,239,.9);padding:15px;border-radius:12px;text-align:center;border:1px solid rgba(71,125,39,.28);transition:.3s;min-width:0;display:flex;flex-direction:column}
+.card:hover{transform:translateY(-4px);border-color:#477d27}
+.card h3{color:#477d27;margin:12px 0}
+.project-image{display:block;width:100%;height:190px;object-fit:contain;border-radius:8px;margin-bottom:10px;background:rgba(255,255,255,.55);border:2px solid #70a936;cursor:zoom-in}
+#thumbnailGallery .project-image{aspect-ratio:16/9;height:auto;object-fit:cover}
+.poster-grid .project-image{aspect-ratio:4/5;height:auto;object-fit:cover}
+.logo-grid .project-image{width:170px;height:170px;aspect-ratio:1;object-fit:contain;border-radius:50%;margin:0 auto 12px}
+.project-description{color:#4d6042;line-height:1.7;text-align:left;margin:8px 0;overflow-wrap:anywhere;white-space:pre-wrap}
+.project-description.clamped{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.show-more{background:none;border:0;color:#477d27;font-weight:bold;cursor:pointer;padding:6px;align-self:flex-start}
+.description-editor{display:none;width:100%;min-height:110px;padding:10px;margin:10px 0;border:1px solid #70a936;border-radius:7px;resize:vertical;line-height:1.5}
+body.admin-mode .description-editor{display:block}
+.save-description{display:none;background:#477d27;color:white;border:0;padding:10px;border-radius:6px;cursor:pointer;margin:5px 0}
+body.admin-mode .save-description{display:block}
+.save-description:disabled{opacity:.6;cursor:wait}
+.change-btn{background:#243653;color:white;border:1px solid #38bdf8;padding:9px 14px;border-radius:6px;cursor:pointer;margin:5px 0}
+.contact{text-align:center}
+.contact p{margin:15px}
+.contact a{color:#477d27}
+footer{background:rgba(255,245,229,.9);text-align:center;padding:25px;color:#526747}
+
+/* PROJECT POPUP */
+.image-viewer{display:none;position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:99999;justify-content:center;align-items:center;padding:25px}
+.image-viewer.open{display:flex}
+.viewer-content{position:relative;background:#fff5e5;border:2px solid #70a936;border-radius:15px;padding:20px;max-width:1100px;width:100%;display:flex;gap:25px;align-items:center;max-height:90vh;overflow:auto}
+.viewer-content img{width:60%;max-height:75vh;object-fit:contain;border:4px solid #70a936;border-radius:10px;background:white}
+.viewer-details{flex:1;min-width:0;text-align:left}
+.viewer-details h2{color:#477d27;margin-bottom:15px;font-size:25px}
+.viewer-details p{color:#4d6042;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
+.viewer-close{position:fixed;top:15px;right:20px;color:white;background:#e11d48;border:0;border-radius:50%;width:45px;height:45px;font-size:25px;cursor:pointer;z-index:100001}
+
+.whatsapp-float{position:fixed;right:24px;bottom:24px;width:64px;height:64px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#25D366;color:white;text-decoration:none;z-index:10000;box-shadow:0 4px 18px rgba(37,211,102,.45)}
+.whatsapp-float svg{width:36px;height:36px;fill:currentColor}
+
+@media(max-width:750px){
+header{flex-direction:column;gap:18px}
+nav{justify-content:center}
+.banner-area{padding:12px 5%}
+.welcome-banner{height:auto;aspect-ratio:5/1}
+.hero{flex-direction:column-reverse;text-align:center}
+.hero h1{font-size:36px}
+.profile img{width:220px;height:220px}
+section{padding:55px 6%}
+.viewer-content{flex-direction:column;max-height:85vh;overflow-y:auto}
+.viewer-content img{width:100%;max-height:45vh}
+.viewer-details h2{font-size:21px}
+.whatsapp-float{width:58px;height:58px;right:18px;bottom:18px}
 }
-
-body {
-    background: #eee4d2;
-    color: #203b24;
-    isolation: isolate;
-    position: relative;
-}
-
-body::before {
-    content: "";
-    position: fixed;
-    inset: -25%;
-    z-index: -2;
-    pointer-events: none;
-    background:
-        radial-gradient(ellipse at 15% 20%, rgba(255,245,229,.98), transparent 42%),
-        radial-gradient(ellipse at 85% 75%, rgba(112,169,54,.68), transparent 42%),
-        linear-gradient(125deg, #eee4d2 0%, #c7d69a 48%, #70a936 100%);
-    background-size: 180% 180%;
-    animation: colourFlow 2s ease-in-out infinite alternate;
-}
-
-@keyframes colourFlow {
-    0% { background-position: 0% 15%; }
-    100% { background-position: 100% 85%; }
-}
-
-/* CURSOR GLOW */
-
-#cursorGlow {
-    position: fixed;
-    left: 0;
-    top: 0;
-    width: 260px;
-    height: 260px;
-    border-radius: 50%;
-    pointer-events: none;
-    z-index: 20;
-    transform: translate(-50%, -50%);
-    background: radial-gradient(
-        circle,
-        rgba(255,145,45,.34) 0%,
-        rgba(255,145,45,.16) 35%,
-        rgba(255,145,45,0) 72%
-    );
-    mix-blend-mode: multiply;
-    opacity: 0;
-    transition: opacity .2s ease;
-}
-
-@media (hover:hover) and (pointer:fine) {
-    body:hover #cursorGlow { opacity: 1; }
-}
-
-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 22px 8%;
-    background: rgba(255,245,229,.88);
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    backdrop-filter: blur(10px);
-}
-
-.logo {
-    font-size: 25px;
-    font-weight: bold;
-    color: #477d27;
-}
-
-nav {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 15px;
-}
-
-nav a {
-    color: #203b24;
-    text-decoration: none;
-}
-
-nav a:hover { color: #477d27; }
-
-.login-btn {
-    background: #0ea5e9;
-    color: #203b24;
-    border: 0;
-    padding: 10px 15px;
-    border-radius: 6px;
-    cursor: pointer;
-}
-
-.banner-area {
-    width: 100%;
-    padding: 15px 10%;
-    text-align: center;
-}
-
-.welcome-banner {
-    display: block;
-    width: 1200px;
-    max-width: 100%;
-    height: 240px;
-    object-fit: cover;
-    border: 2px solid #70a936;
-    border-radius: 8px;
-    margin: auto;
-    background: rgba(255,255,255,.55);
-}
-
-.banner-upload {
-    display: none;
-    margin: 10px auto;
-    color: #477d27;
-    cursor: pointer;
-}
-
-body.admin-mode .banner-upload {
-    display: inline-block;
-}
-
-.hero {
-    min-height: 75vh;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 60px 10%;
-    gap: 40px;
-}
-
-.hero-content { max-width: 600px; }
-
-.hero h1 {
-    font-size: 50px;
-    margin: 15px 0;
-}
-
-.hero h1 span,
-.hero h2,
-.section-title span {
-    color: #477d27;
-}
-
-.hero h2 { margin-bottom: 20px; }
-
-.hero p,
-.about p,
-.card p,
-.contact p {
-    color: #4d6042;
-    line-height: 1.8;
-}
-
-.hero p { margin-bottom: 25px; }
-
-.btn {
-    display: inline-block;
-    background: #0ea5e9;
-    color: #203b24;
-    padding: 13px 24px;
-    border-radius: 7px;
-    text-decoration: none;
-    border: 0;
-    cursor: pointer;
-    margin: 5px;
-}
-
-.btn:hover { background: #6da832; }
-
-.profile { text-align: center; }
-
-.profile img {
-    width: 260px;
-    height: 260px;
-    border-radius: 50%;
-    object-fit: contain;
-    border: 5px solid #70a936;
-    background: rgba(255,255,255,.55);
-}
-
-.upload,
-.project-upload {
-    display: inline-block;
-    margin: 12px auto;
-    color: #477d27;
-    cursor: pointer;
-    text-align: center;
-}
-
-section { padding: 75px 10%; }
-
-.section-title {
-    text-align: center;
-    font-size: 35px;
-    margin-bottom: 40px;
-}
-
-.about p {
-    text-align: center;
-    max-width: 800px;
-    margin: auto;
-}
-
-.about-image {
-    width: 200px;
-    height: 200px;
-    object-fit: contain;
-    border-radius: 15px;
-    display: block;
-    margin: 25px auto;
-    border: 3px solid #70a936;
-    background: rgba(255,255,255,.55);
-}
-
-.card {
-    background: rgba(255,250,239,.82);
-    padding: 20px;
-    border-radius: 12px;
-    text-align: center;
-    border: 1px solid rgba(71,125,39,.28);
-    transition: .3s;
-    min-width: 0;
-}
-
-.card:hover {
-    transform: translateY(-4px);
-    border-color: #477d27;
-}
-
-.card h3 {
-    color: #477d27;
-    margin-bottom: 12px;
-}
-
-.gallery {
-    display: grid;
-    gap: 20px;
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-}
-
-.gallery .card {
-    display: flex;
-    flex-direction: column;
-}
-
-.project-image {
-    width: 100%;
-    height: 190px;
-    object-fit: contain;
-    border-radius: 8px;
-    margin-bottom: 15px;
-    background: rgba(255,255,255,.55);
-    border: 1px solid rgba(71,125,39,.28);
-    cursor: zoom-in;
-}
-
-#thumbnailGallery .card { padding: 12px; }
-
-#thumbnailGallery .project-image {
-    display: block;
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    height: auto;
-    object-fit: cover;
-    border: 2px solid #70a936;
-    border-radius: 8px;
-    margin: 0 0 12px;
-}
-
-.poster-grid .project-image {
-    display: block;
-    width: 100%;
-    aspect-ratio: 4 / 5;
-    height: auto;
-    object-fit: cover;
-    border: 2px solid #70a936;
-    border-radius: 8px;
-    padding: 3px;
-    margin-bottom: 15px;
-}
-
-.logo-grid .project-image {
-    width: 170px;
-    height: 170px;
-    aspect-ratio: 1 / 1;
-    object-fit: contain;
-    border: 2px solid #70a936;
-    border-radius: 50%;
-    margin: 0 auto 15px;
-    background: rgba(255,255,255,.55);
-}
-
-/* ADMIN CONTROLS */
-
-.admin-only {
-    display: none !important;
-}
-
-body.admin-mode .admin-only {
-    display: inline-block !important;
-}
-
-.description-editor {
-    display: none !important;
-    width: 100%;
-    min-height: 95px;
-    padding: 10px;
-    margin: 10px 0;
-    border: 1px solid #70a936;
-    border-radius: 7px;
-    font-size: 14px;
-    resize: vertical;
-    background: #fff;
-    color: #203b24;
-}
-
-body.admin-mode .description-editor.admin-only {
-    display: block !important;
-}
-
-.project-description {
-    color: #4d6042;
-    font-size: 14px;
-    line-height: 1.7;
-    margin: 8px 0 12px;
-    overflow-wrap: anywhere;
-    white-space: pre-wrap;
-}
-
-.save-description {
-    display: none !important;
-    background: #477d27;
-    color: white;
-    border: none;
-    padding: 10px 15px;
-    border-radius: 6px;
-    cursor: pointer;
-    margin: 5px 0 12px;
-}
-
-body.admin-mode .save-description.admin-only {
-    display: inline-block !important;
-}
-
-.save-description:disabled {
-    opacity: .6;
-    cursor: wait;
-}
-
-.upload-actions {
-    display: flex;
-    justify-content: center;
-    gap: 8px;
-    flex-wrap: wrap;
-}
-
-.change-btn {
-    background: #243653;
-    color: white;
-    border: 1px solid #38bdf8;
-    padding: 9px 14px;
-    border-radius: 6px;
-    cursor: pointer;
-}
-
-.contact { text-align: center; }
-
-.contact p { margin: 15px; }
-
-.contact a { color: #477d27; }
-
-footer {
-    background: rgba(255,245,229,.9);
-    text-align: center;
-    padding: 25px;
-    color: #526747;
-}
-
-#statusMessage {
-    text-align: center;
-    color: #477d27;
-    padding: 10px;
-    overflow-wrap: anywhere;
-    min-height: 25px;
-}
-
-/* IMAGE VIEWER */
-
-.image-viewer {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,.95);
-    z-index: 9999;
-    justify-content: center;
-    align-items: center;
-    padding: 25px;
-}
-
-.image-viewer.open { display: flex; }
-
-.image-viewer img {
-    max-width: 95%;
-    max-height: 90vh;
-    object-fit: contain;
-}
-
-.viewer-close {
-    position: absolute;
-    top: 20px;
-    right: 30px;
-    color: white;
-    background: #e11d48;
-    border: none;
-    border-radius: 50%;
-    width: 45px;
-    height: 45px;
-    font-size: 25px;
-    cursor: pointer;
-}
-
-/* WHATSAPP BUTTON */
-
-.whatsapp-float {
-    position: fixed;
-    right: 24px;
-    bottom: 24px;
-    width: 64px;
-    height: 64px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    background: #25D366;
-    color: #fff;
-    text-decoration: none;
-    z-index: 10000;
-    box-shadow: 0 4px 18px rgba(37,211,102,.45);
-    animation: whatsappPulse 2s infinite;
-}
-
-.whatsapp-float svg {
-    width: 36px;
-    height: 36px;
-    fill: currentColor;
-    position: relative;
-    z-index: 2;
-}
-
-.whatsapp-float::before,
-.whatsapp-float::after {
-    content: "";
-    position: absolute;
-    inset: -8px;
-    border: 2px solid #25D366;
-    border-radius: 50%;
-    animation: whatsappRays 2s infinite;
-}
-
-.whatsapp-float::after { animation-delay: 1s; }
-
-@keyframes whatsappRays {
-    0% { transform: scale(.75); opacity: .8; }
-    100% { transform: scale(1.55); opacity: 0; }
-}
-
-@keyframes whatsappPulse {
-    0%, 100% {
-        box-shadow: 0 4px 18px rgba(37,211,102,.4);
-    }
-    50% {
-        box-shadow: 0 4px 28px rgba(37,211,102,.75);
-    }
-}
-
-@media(max-width:750px) {
-    header {
-        flex-direction: column;
-        gap: 18px;
-    }
-
-    nav { justify-content: center; }
-
-    .banner-area { padding: 12px 5%; }
-
-    .welcome-banner {
-        height: auto;
-        aspect-ratio: 5 / 1;
-    }
-
-    .hero {
-        flex-direction: column-reverse;
-        text-align: center;
-    }
-
-    .hero h1 { font-size: 36px; }
-
-    .profile img {
-        width: 220px;
-        height: 220px;
-    }
-
-    section { padding: 55px 6%; }
-
-    .whatsapp-float {
-        width: 58px;
-        height: 58px;
-        right: 18px;
-        bottom: 18px;
-    }
-}
-
-@media(prefers-reduced-motion:reduce) {
-    body::before,
-    .whatsapp-float,
-    .whatsapp-float::before,
-    .whatsapp-float::after {
-        animation: none;
-    }
-
-    #cursorGlow { transition: none; }
-}
-
-a.btn,
-button.login-btn {
-    color: #203b24 !important;
-}
+@media(prefers-reduced-motion:reduce){body::before{animation:none}*{scroll-behavior:auto!important}}
 </style>
 </head>
 
 <body>
-
 <div id="cursorGlow" aria-hidden="true"></div>
 
 <header>
-    <div class="logo">SAMI.</div>
-
-    <nav>
-        <a href="#home">Home</a>
-        <a href="#about">About</a>
-        <a href="#skills">Skills</a>
-        <a href="#projects">Portfolio</a>
-        <a href="#contact">Contact</a>
-        <button class="login-btn" id="loginBtn">Admin Login</button>
-    </nav>
+<div class="logo">SAMI.</div>
+<nav>
+<a href="#home">Home</a>
+<a href="#about">About</a>
+<a href="#skills">Skills</a>
+<a href="#projects">Portfolio</a>
+<a href="#contact">Contact</a>
+<button class="login-btn" id="loginBtn">Admin Login</button>
+</nav>
 </header>
 
 <div class="banner-area">
-
-    <img id="welcomeBanner"
-         class="welcome-banner"
-         src="https://placehold.co/1200x240/17243b/38bdf8?text=Welcome+To+My+Portfolio"
-         alt="Welcome Banner">
-
-    <label class="banner-upload admin-only" for="bannerUpload">
-        Upload / Change Welcome GIF
-    </label>
-
-    <input type="file" id="bannerUpload" accept="image/gif" hidden>
+<img id="welcomeBanner" class="welcome-banner" src="https://placehold.co/1200x240/17243b/38bdf8?text=Welcome+To+My+Portfolio" alt="Welcome Banner">
+<label class="banner-upload admin-only" for="bannerUpload">Upload / Change Welcome GIF</label>
+<input type="file" id="bannerUpload" accept="image/gif" hidden>
 </div>
 
-<div id="statusMessage" role="status" aria-live="polite"></div>
-
-<!-- HERO -->
+<div id="statusMessage" role="status"></div>
 
 <div class="hero" id="home">
-
-    <div class="hero-content">
-
-        <h2>Hello, I'm</h2>
-
-        <h1>Sami <span>Niazi</span></h1>
-
-        <h2>Graphic Designer</h2>
-
-        <p>
-            Welcome to my personal portfolio! I am a creative graphic designer.
-            I love creating professional thumbnails, posters, logos and
-            social media graphics.
-        </p>
-
-        <a href="#projects" class="btn">View My Work</a>
-        <a href="#contact" class="btn">Contact Me</a>
-
-    </div>
-
-    <div class="profile">
-
-        <img id="profilePic"
-             alt="Sami Profile"
-             src="https://placehold.co/300x300/17243b/38bdf8?text=Sami">
-
-        <div class="upload-actions">
-            <label class="upload admin-only" for="photoUpload">
-                Upload / Change Profile Picture
-            </label>
-        </div>
-
-        <input type="file"
-               id="photoUpload"
-               accept="image/jpeg,image/png,image/webp"
-               hidden>
-
-    </div>
+<div class="hero-content">
+<h2>Hello, I'm</h2>
+<h1>Sami <span>Niazi</span></h1>
+<h2>Graphic Designer</h2>
+<p>Welcome to my personal portfolio! I am a creative graphic designer. I love creating professional thumbnails, posters, logos and social media graphics.</p>
+<a href="#projects" class="btn">View My Work</a>
+<a href="#contact" class="btn">Contact Me</a>
+</div>
+<div class="profile">
+<img id="profilePic" alt="Sami Profile" src="https://placehold.co/300x300/17243b/38bdf8?text=Sami">
+<div>
+<label class="upload admin-only" for="photoUpload">Upload / Change Profile Picture</label>
+</div>
+<input type="file" id="photoUpload" accept="image/jpeg,image/png,image/webp" hidden>
+</div>
 </div>
 
-<!-- ABOUT -->
-
 <section class="about" id="about">
-
-    <h2 class="section-title">About <span>Me</span></h2>
-
-    <img id="aboutPic"
-         class="about-image"
-         src="https://placehold.co/300x300/17243b/38bdf8?text=About+Me"
-         alt="About Sami">
-
-    <div class="upload-actions">
-        <label class="upload admin-only" for="aboutUpload">
-            Upload / Change About Picture
-        </label>
-    </div>
-
-    <input type="file"
-           id="aboutUpload"
-           accept="image/jpeg,image/png,image/webp"
-           hidden>
-
-    <p>
-        My name is Sami Niazi. I am passionate about Graphic Designing
-        and creative work. I enjoy making professional thumbnails, posters,
-        logos, banners and social media designs. My goal is to improve
-        my creativity and become a professional graphic designer.
-    </p>
-
+<h2 class="section-title">About <span>Me</span></h2>
+<img id="aboutPic" class="about-image" src="https://placehold.co/300x300/17243b/38bdf8?text=About+Me" alt="About Sami">
+<div style="text-align:center">
+<label class="upload admin-only" for="aboutUpload">Upload / Change About Picture</label>
+</div>
+<input type="file" id="aboutUpload" accept="image/jpeg,image/png,image/webp" hidden>
+<p>My name is Sami Niazi. I am passionate about Graphic Designing and creative work. I enjoy making professional thumbnails, posters, logos, banners and social media designs. My goal is to improve my creativity and become a professional graphic designer.</p>
 </section>
-
-<!-- SKILLS -->
 
 <section id="skills">
-
-    <h2 class="section-title">My <span>Skills</span></h2>
-
-    <div class="gallery">
-
-        <div class="card">
-            <h3>GRAPHIC DESIGNING</h3>
-
-            <p>
-                Professional thumbnails, poster design, logo design,
-                banners, social media posts and creative graphic designs.
-            </p>
-        </div>
-
-    </div>
-
+<h2 class="section-title">My <span>Skills</span></h2>
+<div class="gallery">
+<div class="card">
+<h3>GRAPHIC DESIGNING</h3>
+<p>Professional thumbnails, poster design, logo design, banners, social media posts and creative graphic designs.</p>
+</div>
+</div>
 </section>
-
-<!-- PORTFOLIO -->
 
 <section id="projects">
-
-    <h2 class="section-title">My <span>Portfolio</span></h2>
-
-    <h2 class="section-title">YouTube <span>Thumbnails</span></h2>
-
-    <div class="gallery" id="thumbnailGallery"></div>
-
-    <h2 class="section-title" style="margin-top:65px">
-        Poster <span>Designs</span>
-    </h2>
-
-    <div class="gallery poster-grid" id="posterGallery"></div>
-
-    <h2 class="section-title" style="margin-top:65px">
-        Logo <span>Designs</span>
-    </h2>
-
-    <div class="gallery logo-grid" id="logoGallery"></div>
-
+<h2 class="section-title">My <span>Portfolio</span></h2>
+<h2 class="section-title">YouTube <span>Thumbnails</span></h2>
+<div class="gallery" id="thumbnailGallery"></div>
+<h2 class="section-title" style="margin-top:65px">Poster <span>Designs</span></h2>
+<div class="gallery poster-grid" id="posterGallery"></div>
+<h2 class="section-title" style="margin-top:65px">Logo <span>Designs</span></h2>
+<div class="gallery logo-grid" id="logoGallery"></div>
 </section>
-
-<!-- CONTACT -->
 
 <section class="contact" id="contact">
-
-    <h2 class="section-title">Contact <span>Me</span></h2>
-
-    <p>Email: niazisami138@gmail.com</p>
-
-    <p>WhatsApp: 0371-1216923</p>
-
-    <p>GitHub: github.com/yourusername</p>
-
-    <a href="mailto:niazisami138@gmail.com" class="btn">
-        Send Me an Email
-    </a>
-
+<h2 class="section-title">Contact <span>Me</span></h2>
+<p>Email: niazisami138@gmail.com</p>
+<p>WhatsApp: 0371-1216923</p>
+<p>GitHub: github.com/yourusername</p>
+<a href="mailto:niazisami138@gmail.com" class="btn">Send Me an Email</a>
 </section>
 
-<footer>
-    <p>© 2026 Sami Niazi | All Rights Reserved</p>
-</footer>
+<footer><p>© 2026 Sami Niazi | All Rights Reserved</p></footer>
 
-<!-- WHATSAPP -->
-
-<a class="whatsapp-float"
-   href="https://wa.me/923711216923"
-   target="_blank"
-   rel="noopener noreferrer"
-   aria-label="Chat with me on WhatsApp"
-   title="Chat on WhatsApp">
-
-    <svg viewBox="0 0 32 32" aria-hidden="true">
-        <path d="M16.04 3.2c-7.05 0-12.78 5.72-12.78 12.77 0 2.25.59 4.45 1.71 6.39L3.15 28.8l6.6-1.73a12.77 12.77 0 0 0 6.29 1.65h.01c7.04 0 12.77-5.73 12.77-12.77 0-3.42-1.33-6.63-3.75-9.05a12.69 12.69 0 0 0-9.03-3.7zm.01 23.35h-.01a10.6 10.6 0 0 1-5.4-1.48l-.39-.23-3.92 1.03 1.05-3.82-.25-.4a10.57 10.57 0 0 1-1.63-5.68c0-5.85 4.76-10.61 10.62-10.61 2.83 0 5.49 1.1 7.49 3.11a10.54 10.54 0 0 1 3.11 7.5c0 5.85-4.76 10.61-10.67 10.61zm5.82-7.95c-.32-.16-1.9-.94-2.2-1.05-.3-.11-.51-.16-.73.16-.21.32-.83 1.05-1.02 1.27-.19.21-.38.24-.7.08-.32-.16-1.35-.5-2.57-1.59-.95-.85-1.59-1.9-1.78-2.22-.19-.32-.02-.49.14-.65.14-.14.32-.38.48-.57.16-.19.21-.32.32-.54.11-.21.05-.4-.03-.56-.08-.16-.73-1.75-1-2.39-.26-.62-.53-.54-.73-.55h-.62c-.21 0-.56.08-.86.4-.3.32-1.13 1.1-1.13 2.68s1.16 3.11 1.32 3.32c.16.21 2.28 3.48 5.52 4.88.77.33 1.37.53 1.84.68.77.24 1.47.21 2.02.13.62-.09 1.9-.78 2.17-1.53.27-.75.27-1.4.19-1.53-.08-.13-.29-.21-.62-.37z"/>
-    </svg>
-
+<a class="whatsapp-float" href="https://wa.me/923711216923" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp">
+<svg viewBox="0 0 32 32" aria-hidden="true">
+<path d="M16.04 3.2c-7.05 0-12.78 5.72-12.78 12.77 0 2.25.59 4.45 1.71 6.39L3.15 28.8l6.6-1.73a12.77 12.77 0 0 0 6.29 1.65h.01c7.04 0 12.77-5.73 12.77-12.77 0-3.42-1.33-6.63-3.75-9.05a12.69 12.69 0 0 0-9.03-3.7zm.01 23.35h-.01a10.6 10.6 0 0 1-5.4-1.48l-.39-.23-3.92 1.03 1.05-3.82-.25-.4a10.57 10.57 0 0 1-1.63-5.68c0-5.85 4.76-10.61 10.62-10.61 2.83 0 5.49 1.1 7.49 3.11a10.54 10.54 0 0 1 3.11 7.5c0 5.85-4.76 10.61-10.67 10.61z"/>
+</svg>
 </a>
 
-<!-- FULLSCREEN IMAGE VIEWER -->
-
 <div class="image-viewer" id="imageViewer">
-
-    <button class="viewer-close"
-            id="viewerClose"
-            aria-label="Close image viewer">&times;</button>
-
-    <img id="viewerImage" src="" alt="Full Screen Picture">
-
+<button class="viewer-close" id="viewerClose" aria-label="Close">&times;</button>
+<div class="viewer-content">
+<img id="viewerImage" src="" alt="Project Picture">
+<div class="viewer-details">
+<h2 id="viewerTitle"></h2>
+<p id="viewerDescription"></p>
+</div>
+</div>
 </div>
 
 <script>
+"use strict";
 
-/* =====================================
-   SUPABASE CONNECTION
-===================================== */
-
-const SUPABASE_URL =
-    "https://zfxskbdcduxfibctvozn.supabase.co";
-
-const SUPABASE_KEY =
-    "sb_publishable_w2l0pizQDij2QzDxCGFeoA_JutaNp5t";
-
+/* SUPABASE CONNECTION */
+const SUPABASE_URL = "https://zfxskbdcduxfibctvozn.supabase.co";
+const SUPABASE_KEY = "sb_publishable_w2l0pizQDij2QzDxCGFeoA_JutaNp5t";
 const BUCKET = "portfolio-images";
 
-const client = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_KEY
-);
+const client = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-
-/* =====================================
-   CURSOR GLOW
-===================================== */
-
-const cursorGlow = document.getElementById("cursorGlow");
-
-window.addEventListener("pointermove", function(event) {
-
-    cursorGlow.style.left = event.clientX + "px";
-    cursorGlow.style.top = event.clientY + "px";
-
-}, { passive: true });
-
-
-/* =====================================
-   STATUS MESSAGE
-===================================== */
+const statusBox = document.getElementById("statusMessage");
 
 function showStatus(message) {
-    document.getElementById("statusMessage").textContent = message;
+    statusBox.textContent = message;
 }
 
+/* CURSOR */
+const cursorGlow = document.getElementById("cursorGlow");
+window.addEventListener("pointermove",event=>{
+    cursorGlow.style.left=event.clientX+"px";
+    cursorGlow.style.top=event.clientY+"px";
+},{passive:true});
 
-/* =====================================
-   ADMIN LOGIN
-===================================== */
-
-const loginBtn = document.getElementById("loginBtn");
+/* ADMIN LOGIN */
+const loginBtn=document.getElementById("loginBtn");
 
 function updateAdminMode(session) {
-
-    if (session) {
-
-        document.body.classList.add("admin-mode");
-        loginBtn.textContent = "Admin Logout";
-
-    } else {
-
-        document.body.classList.remove("admin-mode");
-        loginBtn.textContent = "Admin Login";
-
-    }
+    document.body.classList.toggle("admin-mode",!!session);
+    loginBtn.textContent=session?"Admin Logout":"Admin Login";
 }
 
 async function checkLogin() {
-
-    const { data, error } = await client.auth.getSession();
-
-    if (error) {
-        console.error(error);
-        showStatus("Login session check failed.");
-        return;
-    }
-
+    const {data,error}=await client.auth.getSession();
+    if(error){console.error(error);return;}
     updateAdminMode(data.session);
 }
 
-loginBtn.addEventListener("click", async function() {
+loginBtn.addEventListener("click",async()=>{
+    const {data,error}=await client.auth.getSession();
 
-    const { data, error } = await client.auth.getSession();
+    if(error){alert(error.message);return;}
 
-    if (error) {
-        alert(error.message);
-        return;
-    }
-
-    if (data.session) {
-
-        const confirmLogout = confirm(
-            "Kya aap Admin Logout karna chahte hain?"
-        );
-
-        if (!confirmLogout) return;
-
-        const { error: logoutError } = await client.auth.signOut();
-
-        if (logoutError) {
-            alert(logoutError.message);
-            return;
-        }
-
+    if(data.session){
+        if(!confirm("Kya aap Admin Logout karna chahte hain?"))return;
+        const {error:logoutError}=await client.auth.signOut();
+        if(logoutError){alert(logoutError.message);return;}
         updateAdminMode(null);
-        showStatus("Admin logout ho gaya.");
+        showStatus("Admin logout successful.");
         return;
     }
 
-    const email = prompt("Admin Email enter karein:");
+    const email=prompt("Admin Email enter karein:");
+    if(!email)return;
+    const password=prompt("Admin Password enter karein:");
+    if(!password)return;
 
-    if (!email) return;
+    const {data:loginData,error:loginError}=await client.auth.signInWithPassword({email,password});
 
-    const password = prompt("Admin Password enter karein:");
-
-    if (!password) return;
-
-    const { data: loginData, error: loginError } =
-        await client.auth.signInWithPassword({
-            email: email.trim(),
-            password: password
-        });
-
-    if (loginError) {
-
-        alert("Login failed: " + loginError.message);
-        return;
-
-    }
+    if(loginError){alert("Login failed: "+loginError.message);return;}
 
     updateAdminMode(loginData.session);
-    showStatus("Admin Login successful!");
-
+    showStatus("Admin login successful!");
 });
 
-client.auth.onAuthStateChange(function(event, session) {
+client.auth.onAuthStateChange((event,session)=>{
     updateAdminMode(session);
 });
 
 checkLogin();
 
-
-/* =====================================
-   SUPABASE IMAGE URL
-===================================== */
-
+/* IMAGE URL */
 function publicImageURL(path) {
-
-    const { data } = client.storage
-        .from(BUCKET)
-        .getPublicUrl(path);
-
+    const {data}=client.storage.from(BUCKET).getPublicUrl(path);
     return data.publicUrl;
 }
 
-
-/* =====================================
-   LOAD SAVED IMAGES
-===================================== */
-
-function loadPortfolioImage(path, image, placeholder) {
-
-    image.onerror = function() {
-
-        image.onerror = null;
-        image.src = placeholder;
-
+function loadPortfolioImage(path,image,placeholder) {
+    image.onerror=()=>{
+        image.onerror=null;
+        image.src=placeholder;
     };
-
-    image.src = publicImageURL(path) + "?v=" + Date.now();
+    image.src=publicImageURL(path)+"?v="+Date.now();
 }
 
+/* IMAGE UPLOAD */
+const allowedTypes=["image/jpeg","image/png","image/webp","image/gif"];
 
-/* =====================================
-   IMAGE UPLOAD
-===================================== */
-
-const allowedTypes = [
-    "image/jpeg",
-    "image/png",
-    "image/webp",
-    "image/gif"
-];
-
-async function uploadImage(path, file, image) {
-
-    if (!document.body.classList.contains("admin-mode")) {
-
+async function uploadImage(path,file,image) {
+    if(!document.body.classList.contains("admin-mode")){
         alert("Pehle Admin Login karein.");
         return false;
-
     }
 
-    if (!file || !allowedTypes.includes(file.type)) {
-
+    if(!file||!allowedTypes.includes(file.type)){
         alert("JPG, PNG, WEBP ya GIF file select karein.");
         return false;
-
     }
 
-    const { data: sessionData, error: sessionError } =
-        await client.auth.getSession();
+    const {data:sessionData,error:sessionError}=await client.auth.getSession();
 
-    if (sessionError || !sessionData.session) {
-
-        alert("Admin session expire ho gaya. Dobara login karein.");
+    if(sessionError||!sessionData.session){
         updateAdminMode(null);
+        alert("Admin session expire ho gaya. Dobara login karein.");
         return false;
-
     }
 
-    try {
-
+    try{
         showStatus("Picture upload ho rahi hai...");
 
-        const { error } = await client.storage
-            .from(BUCKET)
-            .upload(path, file, {
-                upsert: true,
-                contentType: file.type,
-                cacheControl: "0"
-            });
+        const {error}=await client.storage.from(BUCKET).upload(path,file,{
+            upsert:true,
+            contentType:file.type,
+            cacheControl:"0"
+        });
 
-        if (error) throw error;
+        if(error)throw error;
 
-        image.onerror = null;
-
-        image.src = publicImageURL(path) + "?v=" + Date.now();
+        image.onerror=null;
+        image.src=publicImageURL(path)+"?v="+Date.now();
 
         showStatus("Picture successfully upload ho gayi!");
-
         return true;
-
-    } catch(error) {
-
+    }catch(error){
         console.error(error);
-
-        showStatus("Upload error: " + error.message);
-
-        alert("Upload failed: " + error.message);
-
+        showStatus("Upload error: "+error.message);
+        alert("Upload failed: "+error.message);
         return false;
-
     }
 }
 
+/* PROFILE AND ABOUT UPLOAD */
+function setupUpload(inputId,imageId,path,placeholder) {
+    const input=document.getElementById(inputId);
+    const image=document.getElementById(imageId);
 
-/* =====================================
-   PROFILE AND ABOUT IMAGE UPLOAD
-===================================== */
+    loadPortfolioImage(path,image,placeholder);
 
-function setupUpload(inputId, imageId, path, placeholder) {
-
-    const input = document.getElementById(inputId);
-    const image = document.getElementById(imageId);
-
-    loadPortfolioImage(path, image, placeholder);
-
-    input.addEventListener("change", async function() {
-
-        const file = this.files[0];
-
-        if (!file) return;
-
-        await uploadImage(path, file, image);
-
-        this.value = "";
-
+    input.addEventListener("change",async function(){
+        const file=this.files[0];
+        if(!file)return;
+        await uploadImage(path,file,image);
+        this.value="";
     });
-
 }
 
-setupUpload(
-    "photoUpload",
-    "profilePic",
-    "profile-picture",
-    "https://placehold.co/300x300/17243b/38bdf8?text=Sami"
-);
+setupUpload("photoUpload","profilePic","profile-picture",
+"https://placehold.co/300x300/17243b/38bdf8?text=Sami");
 
-setupUpload(
-    "aboutUpload",
-    "aboutPic",
-    "about-picture",
-    "https://placehold.co/300x300/17243b/38bdf8?text=About+Me"
-);
+setupUpload("aboutUpload","aboutPic","about-picture",
+"https://placehold.co/300x300/17243b/38bdf8?text=About+Me");
 
+/* WELCOME GIF */
+const bannerInput=document.getElementById("bannerUpload");
+const bannerImage=document.getElementById("welcomeBanner");
 
-/* =====================================
-   WELCOME GIF UPLOAD
-===================================== */
+loadPortfolioImage("welcome-banner",bannerImage,
+"https://placehold.co/1200x240/17243b/38bdf8?text=Welcome+To+My+Portfolio");
 
-const bannerInput = document.getElementById("bannerUpload");
+bannerInput.addEventListener("change",async function(){
+    const file=this.files[0];
+    if(!file)return;
 
-const bannerImage = document.getElementById("welcomeBanner");
-
-loadPortfolioImage(
-    "welcome-banner",
-    bannerImage,
-    "https://placehold.co/1200x240/17243b/38bdf8?text=Welcome+To+My+Portfolio"
-);
-
-bannerInput.addEventListener("change", async function() {
-
-    const file = this.files[0];
-
-    if (!file) return;
-
-    if (file.type !== "image/gif") {
-
+    if(file.type!=="image/gif"){
         alert("Sirf GIF animation upload karein.");
-
-        this.value = "";
-
+        this.value="";
         return;
-
     }
 
-    await uploadImage("welcome-banner", file, bannerImage);
-
-    this.value = "";
-
+    await uploadImage("welcome-banner",file,bannerImage);
+    this.value="";
 });
 
-
-/* =====================================
-   CREATE PORTFOLIO GALLERIES
-===================================== */
-
-function makeSlots(containerId, type, count) {
-
-    const container = document.getElementById(containerId);
-
-    for (let i = 1; i <= count; i++) {
-
-        const card = document.createElement("div");
-
-        card.className = "card";
-
-        /*
-           Internal slot numbers are retained for storage.
-           They are NOT displayed to visitors.
-        */
-
-        const title = type;
-
-        const path = type.toLowerCase() + "-" + i;
-
-        /* PROJECT IMAGE */
-
-        const image = document.createElement("img");
-
-        image.className = "project-image";
-
-        image.alt = type + " design";
-
-        const placeholder =
-            "https://placehold.co/600x350/17243b/38bdf8?text=" +
-            encodeURIComponent(type);
-
-        image.src = placeholder;
-
-        /* CATEGORY TITLE WITHOUT NUMBER */
-
-        const heading = document.createElement("h3");
-
-        heading.textContent = title;
-
-        /* PUBLIC DESCRIPTION */
-
-        const description = document.createElement("p");
-
-        description.className = "project-description";
-
-        description.textContent = "";
-
-        /* ADMIN DESCRIPTION EDITOR */
-
-        const editor = document.createElement("textarea");
-
-        editor.className = "description-editor admin-only";
-
-        editor.placeholder = "Write your design description here...";
-
-        editor.maxLength = 2000;
-
-        /* SAVE DESCRIPTION BUTTON */
-
-        const save = document.createElement("button");
-
-        save.type = "button";
-
-        save.className = "save-description admin-only";
-
-        save.textContent = "Save Description";
-
-        save.addEventListener("click", async function() {
-
-            if (!document.body.classList.contains("admin-mode")) {
-
-                alert("Please login as admin first.");
-
-                return;
-
-            }
-
-            const text = editor.value.trim();
-
-            try {
-
-                save.disabled = true;
-
-                save.textContent = "Saving...";
-
-                const { error } = await client
-                    .from("portfolio_descriptions")
-                    .upsert({
-                        category: type.toLowerCase(),
-                        slot: i,
-                        description: text
-                    }, {
-                        onConflict: "category,slot"
-                    });
-
-                if (error) throw error;
-
-                description.textContent = text;
-
-                showStatus("Description successfully saved!");
-
-                save.textContent = "Saved!";
-
-            } catch(error) {
-
-                console.error(error);
-
-                alert("Description save failed: " + error.message);
-
-                save.textContent = "Save Description";
-
-            } finally {
-
-                save.disabled = false;
-
-            }
-
-        });
-
-        /* IMAGE UPLOAD LABEL */
-
-        const label = document.createElement("label");
-
-        label.className = "project-upload admin-only";
-
-        label.textContent = "Upload Picture";
-
-        /* IMAGE INPUT */
-
-        const input = document.createElement("input");
-
-        input.type = "file";
-
-        input.accept = "image/jpeg,image/png,image/webp";
-
-        input.hidden = true;
-
-        input.id = "upload-" + path;
-
-        label.htmlFor = input.id;
-
-        /* CHANGE IMAGE BUTTON */
-
-        const change = document.createElement("button");
-
-        change.type = "button";
-
-        change.className = "change-btn admin-only";
-
-        change.textContent = "Change Picture";
-
-        change.addEventListener("click", function() {
-
-            input.click();
-
-        });
-
-        /* UPLOAD EVENT */
-
-        input.addEventListener("change", async function() {
-
-            const file = this.files[0];
-
-            if (!file) return;
-
-            await uploadImage(path, file, image);
-
-            this.value = "";
-
-        });
-
-        /* LOAD IMAGE FROM SUPABASE */
-
-        loadPortfolioImage(path, image, placeholder);
-
-        /* ADD ELEMENTS TO CARD */
-
-        card.append(
-            image,
-            heading,
-            description,
-            editor,
-            save,
-            label,
-            input,
-            change
-        );
-
-        container.appendChild(card);
-
-    }
-
-}
-
-
-/* =====================================
-   CREATE 30 PORTFOLIO SLOTS
-===================================== */
-
-makeSlots("thumbnailGallery", "Thumbnail", 10);
-
-makeSlots("posterGallery", "Poster", 10);
-
-makeSlots("logoGallery", "Logo", 10);
-
-
-/* =====================================
-   LOAD DESCRIPTIONS FROM SUPABASE
-===================================== */
-
+/* PROJECT DESCRIPTION DATA */
+let projectDescriptions={};
+const projects=[];
+
+/* LOAD DESCRIPTIONS FROM SUPABASE */
 async function loadDescriptions() {
+    const {data,error}=await client
+        .from("portfolio_projects")
+        .select("id,description");
 
-    const { data, error } = await client
-        .from("portfolio_descriptions")
-        .select("category, slot, description");
-
-    if (error) {
-
-        console.error("Description loading error:", error);
-
-        showStatus("Descriptions could not be loaded.");
-
+    if(error){
+        console.error(error);
+        showStatus("Descriptions load nahi huin: "+error.message);
         return;
-
     }
 
-    const galleries = {
-        thumbnail: "thumbnailGallery",
-        poster: "posterGallery",
-        logo: "logoGallery"
-    };
+    projectDescriptions={};
 
-    data.forEach(function(item) {
-
-        const galleryId = galleries[item.category];
-
-        if (!galleryId) return;
-
-        const gallery = document.getElementById(galleryId);
-
-        const card = gallery.children[item.slot - 1];
-
-        if (!card) return;
-
-        const description =
-            card.querySelector(".project-description");
-
-        const editor =
-            card.querySelector(".description-editor");
-
-        description.textContent = item.description || "";
-
-        editor.value = item.description || "";
-
+    data.forEach(item=>{
+        projectDescriptions[item.id]=item.description||"";
     });
 
+    renderDescriptions();
 }
 
+/* RENDER DESCRIPTION */
+function renderOneDescription(project) {
+    const value=projectDescriptions[project.id]||"";
 
-/* LOAD SAVED DESCRIPTIONS */
+    project.description.textContent=value||"Description coming soon.";
+    project.textarea.value=value;
 
+    const longText=value.length>120;
+
+    project.description.classList.toggle("clamped",longText);
+    project.moreBtn.hidden=!longText;
+    project.moreBtn.textContent="Show More";
+    project.description.classList.remove("expanded");
+}
+
+function renderDescriptions() {
+    projects.forEach(renderOneDescription);
+}
+
+/* SAVE DESCRIPTION */
+async function saveDescription(project) {
+    if(!document.body.classList.contains("admin-mode")){
+        alert("Pehle Admin Login karein.");
+        return;
+    }
+
+    const description=project.textarea.value.trim();
+
+    if(description.length>10000){
+        alert("Description 10,000 characters se chhoti rakhein.");
+        return;
+    }
+
+    const button=project.saveBtn;
+    button.disabled=true;
+    button.textContent="Saving...";
+
+    try{
+        const {error}=await client
+            .from("portfolio_projects")
+            .upsert({
+                id:project.id,
+                description:description,
+                updated_at:new Date().toISOString()
+            });
+
+        if(error)throw error;
+
+        projectDescriptions[project.id]=description;
+        renderOneDescription(project);
+        showStatus("Description successfully save ho gayi!");
+
+    }catch(error){
+        console.error(error);
+        showStatus("Save error: "+error.message);
+        alert("Description save nahi hui: "+error.message);
+    }finally{
+        button.disabled=false;
+        button.textContent="Save Description";
+    }
+}
+
+/* CREATE GALLERY */
+function makeSlots(containerId,type,count) {
+    const container=document.getElementById(containerId);
+
+    for(let i=1;i<=count;i++){
+        const id=type.toLowerCase()+"-"+i;
+
+        const title=type==="Thumbnail"
+            ?"YouTube Thumbnail"
+            :type==="Poster"
+            ?"Poster Design"
+            :"Logo Design";
+
+        const card=document.createElement("div");
+        card.className="card";
+        card.dataset.projectId=id;
+
+        const image=document.createElement("img");
+        image.className="project-image";
+        image.alt=title;
+
+        const placeholder="https://placehold.co/600x350/17243b/38bdf8?text="+encodeURIComponent(title);
+
+        const heading=document.createElement("h3");
+        heading.textContent=title;
+
+        const description=document.createElement("p");
+        description.className="project-description";
+
+        const moreBtn=document.createElement("button");
+        moreBtn.type="button";
+        moreBtn.className="show-more";
+        moreBtn.textContent="Show More";
+
+        moreBtn.addEventListener("click",()=>{
+            const expanded=description.classList.toggle("expanded");
+            moreBtn.textContent=expanded?"Show Less":"Show More";
+        });
+
+        const textarea=document.createElement("textarea");
+        textarea.className="description-editor";
+        textarea.maxLength=10000;
+        textarea.placeholder="Admin: Yahan project ki complete description likhein...";
+
+        const saveBtn=document.createElement("button");
+        saveBtn.type="button";
+        saveBtn.className="save-description admin-only";
+        saveBtn.textContent="Save Description";
+
+        const project={id,description,textarea,saveBtn,moreBtn};
+
+        saveBtn.addEventListener("click",()=>saveDescription(project));
+
+        const label=document.createElement("label");
+        label.className="project-upload admin-only";
+        label.textContent="Upload Picture";
+        label.htmlFor="upload-"+id;
+
+        const input=document.createElement("input");
+        input.type="file";
+        input.accept="image/jpeg,image/png,image/webp";
+        input.hidden=true;
+        input.id="upload-"+id;
+
+        const change=document.createElement("button");
+        change.type="button";
+        change.className="change-btn admin-only";
+        change.textContent="Change Picture";
+        change.addEventListener("click",()=>input.click());
+
+        input.addEventListener("change",async function(){
+            const file=this.files[0];
+            if(!file)return;
+            await uploadImage(id,file,image);
+            this.value="";
+        });
+
+        loadPortfolioImage(id,image,placeholder);
+
+        card.append(image,heading,description,moreBtn,textarea,saveBtn,label,input,change);
+        container.appendChild(card);
+        projects.push(project);
+    }
+}
+
+/* 30 PROJECTS */
+makeSlots("thumbnailGallery","Thumbnail",10);
+makeSlots("posterGallery","Poster",10);
+makeSlots("logoGallery","Logo",10);
+
+/* LOAD SAVED CONTENT */
 loadDescriptions();
 
+/* FULL SCREEN IMAGE AND DESCRIPTION */
+const imageViewer=document.getElementById("imageViewer");
+const viewerImage=document.getElementById("viewerImage");
+const viewerTitle=document.getElementById("viewerTitle");
+const viewerDescription=document.getElementById("viewerDescription");
 
-/* =====================================
-   FULL SCREEN IMAGE VIEWER
-===================================== */
+document.addEventListener("click",event=>{
+    const image=event.target.closest(".project-image");
+    if(!image)return;
 
-const imageViewer = document.getElementById("imageViewer");
+    const card=image.closest(".card");
+    if(!card)return;
 
-const viewerImage = document.getElementById("viewerImage");
+    const id=card.dataset.projectId;
 
-document.addEventListener("click", function(event) {
-
-    const img = event.target.closest("img");
-
-    if (!img || img.id === "viewerImage") return;
-
-    if (!img.closest(".profile,.about,.gallery")) return;
-
-    viewerImage.src = img.src;
+    viewerImage.src=image.src;
+    viewerTitle.textContent=card.querySelector("h3").textContent;
+    viewerDescription.textContent=projectDescriptions[id]||"Description coming soon.";
 
     imageViewer.classList.add("open");
-
+    document.body.style.overflow="hidden";
 });
 
 function closeViewer() {
-
     imageViewer.classList.remove("open");
-
-    viewerImage.src = "";
-
+    viewerImage.src="";
+    document.body.style.overflow="";
 }
 
-document.getElementById("viewerClose")
-    .addEventListener("click", closeViewer);
+document.getElementById("viewerClose").addEventListener("click",closeViewer);
 
-imageViewer.addEventListener("click", function(event) {
-
-    if (event.target === imageViewer) {
-
-        closeViewer();
-
-    }
-
+imageViewer.addEventListener("click",event=>{
+    if(event.target===imageViewer)closeViewer();
 });
 
-document.addEventListener("keydown", function(event) {
-
-    if (event.key === "Escape") {
-
-        closeViewer();
-
-    }
-
+document.addEventListener("keydown",event=>{
+    if(event.key==="Escape")closeViewer();
 });
-
 </script>
-
 </body>
 </html>
