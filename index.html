@@ -101,6 +101,49 @@ footer{background:rgba(255,245,229,.9);text-align:center;padding:25px;color:#526
 .viewer-details p{color:#4d6042;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
 .viewer-close{position:fixed;top:15px;right:20px;color:white;background:#e11d48;border:0;border-radius:50%;width:45px;height:45px;font-size:25px;cursor:pointer;z-index:100001}
 
+/* INSTAGRAM FLOATING BUTTON + ANIMATED WAVES */
+.instagram-float{
+    position:fixed;
+    left:24px;
+    bottom:24px;
+    width:66px;
+    height:66px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border-radius:50%;
+    background:radial-gradient(circle at 30% 107%,#fdf497 0%,#fdf497 5%,#fd5949 45%,#d6249f 60%,#285AEB 90%);
+    color:#fff;
+    text-decoration:none;
+    z-index:10000;
+    isolation:isolate;
+    border:2px solid rgba(255,255,255,.9);
+    box-shadow:0 6px 22px rgba(0,0,0,.3);
+    transition:transform .25s ease,box-shadow .25s ease;
+}
+.instagram-float:hover{
+    transform:translateY(-3px) scale(1.08);
+    box-shadow:0 9px 28px rgba(0,0,0,.4);
+}
+.instagram-float::before,
+.instagram-float::after{
+    content:"";
+    position:absolute;
+    inset:-7px;
+    border:2px solid #d62976;
+    border-radius:50%;
+    z-index:-1;
+    pointer-events:none;
+    animation:instagramWave 2.4s ease-out infinite;
+}
+.instagram-float::after{animation-delay:1.2s}
+.instagram-float svg{width:37px;height:37px;display:block;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+@keyframes instagramWave{
+    0%{transform:scale(.82);opacity:.85}
+    70%{opacity:.28}
+    100%{transform:scale(1.8);opacity:0}
+}
+
 /* PREMIUM WHATSAPP BUTTON + BLACK RIPPLE WAVES */
 .whatsapp-float{
     position:fixed;
@@ -186,6 +229,8 @@ section{padding:55px 6%}
 .viewer-details h2{font-size:21px}
 .whatsapp-float{width:60px;height:60px;right:18px;bottom:18px}
 .whatsapp-float svg{width:34px;height:34px}
+.instagram-float{width:60px;height:60px;left:18px;bottom:18px}
+.instagram-float svg{width:34px;height:34px}
 }
 @media(prefers-reduced-motion:reduce){body::before{animation:none}*{scroll-behavior:auto!important}}
 </style>
@@ -271,6 +316,14 @@ section{padding:55px 6%}
 </section>
 
 <footer><p>© 2026 Sami Niazi | All Rights Reserved</p></footer>
+
+<a class="instagram-float" href="https://www.instagram.com/flexer_60/" target="_blank" rel="noopener noreferrer" aria-label="Visit Instagram @flexer_60" title="Instagram: @flexer_60">
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <rect x="3" y="3" width="18" height="18" rx="5"></rect>
+    <circle cx="12" cy="12" r="4"></circle>
+    <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"></circle>
+  </svg>
+</a>
 
 <a class="whatsapp-float" href="https://wa.me/923711216923" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp">
 <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
